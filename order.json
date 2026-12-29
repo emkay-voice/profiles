@@ -1,0 +1,25 @@
+{
+ "groups": [
+  "demo",
+  "school",
+  "review",
+  "kiosk",
+  "small"
+ ],
+ "order": [
+  "demo-family",
+  "demo-kids",
+  "demo-grown-ups",
+  "tour",
+  "school-sofie-6",
+  "school-mads-12",
+  "school-holger-20",
+  "review-everything",
+  "review-kids",
+  "test-screen",
+  "test-bricks",
+  "kiosk-reception",
+  "kiosk-library",
+  "small-device"
+ ]
+}

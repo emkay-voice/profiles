@@ -1,0 +1,61 @@
+# Check the profiles; on main also write the list in README.md and publish the gallery and the
+# profiles with GitHub Pages, where emkay.ai/profiles/ serves them.
+name: profiles
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "20 4 * * *"      # a skill can disappear from PyPI
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: profiles-${{ github.ref }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Emkay's own check
+        run: curl -sSfL --retry 3 https://raw.githubusercontent.com/emkay-voice/emkay/main/web/setup.js -o "$RUNNER_TEMP/setup.mjs"
+      - run: node tools/check.mjs "$RUNNER_TEMP/setup.mjs"
+      - run: pip install segno && python tools/build.py site
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: _site
+  readme:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 tools/build.py readme
+      - name: Commit the list when it changed
+        run: |
+          git diff --quiet README.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "The list of profiles" README.md
+          git push
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
